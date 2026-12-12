@@ -42,4 +42,3 @@ SELECT * FROM users WHERE username = 'administrator'--' AND password = 'any_pass
 
 Administrator works as a valid reason, making that part valid. However, we would not need the password check because we closed the string and commented everything else out. The query will hold true purely due to that username. 
 
-
