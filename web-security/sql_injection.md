@@ -42,3 +42,34 @@ SELECT * FROM users WHERE username = 'administrator'--' AND password = 'any_pass
 
 Administrator works as a valid reason, making that part valid. However, we would not need the password check because we closed the string and commented everything else out. The query will hold true purely due to that username. 
 
+## Lab 3: SQL Injection UNION Attack, Determining the Number of Columns
+
+We learned that the category input of the lab can be modified to treat our text as actual commands. In this case, we want to figure out how many columns a database might have. This uses `UNION` and `NULL`. NULL allows for any input (regardless if string or number) to be added because it is kind of just a placeholder. UNION adds the users results to the bottom of the results the database gives.
+
+We progress with UNION by adding more NULLs:
+
+```text
+'+UNION+SELECT+NULL--           --> 500 Internal Server Error (Not enough columns)
+'+UNION+SELECT+NULL,NULL--      --> 500 Internal Server Error (Not enough columns)
+'+UNION+SELECT+NULL,NULL,NULL-- --> 200 OK (Exact number of columns)
+```
+
+The opening `'` closes the original string to allow us to add commands. UNION SELECT NULL tries to add NULL into the results, but it needs to match the amount of exact columns the database is querying so no data is weird. Upon adding 3 NULLS, we no longer get an error on the server's behalf. The final  `--` comment is to remove the rest of the query.
+
+# Lab 4: SQL injection attack, querying the database type and version on MySQL and Microsoft
+
+This follows the concept with UNION we use above, but specifically now we want to find the database type and version for MySQL / Microsoft.
+
+The process is the same: Close the original string and use UNION SELECT to verify how many columns there are, and if they accept text:
+
+```txt
+'+UNION+SELECT+'abc','def'#
+```
+
+This gives us `200 OK`, meaning we are working with two columns that accept text. A command exists that shows MySQL database versions, which is `@@version`. We can use that as one of the columns to query this information, keeping the other side null:
+
+```txt
+'+UNION+SELECT+@@version,+NULL#
+```
+
+This results in `8.0.42-0ubuntu0.20.04.1`.
