@@ -56,7 +56,17 @@ We progress with UNION by adding more NULLs:
 
 The opening `'` closes the original string to allow us to add commands. UNION SELECT NULL tries to add NULL into the results, but it needs to match the amount of exact columns the database is querying so no data is weird. Upon adding 3 NULLS, we no longer get an error on the server's behalf. The final  `--` comment is to remove the rest of the query.
 
-# Lab 4: SQL injection attack, querying the database type and version on MySQL and Microsoft
+## Lab 4: SQL injection UNION attack, finding a column containing text
+
+Using UNION SELECT, we can see what columns exist. We also might want to know what type of data it accepts. You do not have to keep the values as NULL; you can insert strings and see how the database responds.
+
+```txt
+'+UNION+SELECT+NULL,'ZumsN7',NULL--
+```
+
+Knowing there are three rows, we want to see if the column accepts strings. You replace each NULL at a time. In our case, we only had to try this twice with the second NULL.
+
+## Lab 5: SQL injection attack, querying the database type and version on MySQL and Microsoft
 
 This follows the concept with UNION we use above, but specifically now we want to find the database type and version for MySQL / Microsoft.
 
@@ -73,3 +83,4 @@ This gives us `200 OK`, meaning we are working with two columns that accept text
 ```
 
 This results in `8.0.42-0ubuntu0.20.04.1`.
+
