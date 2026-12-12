@@ -27,3 +27,19 @@ The first quote closes the string, and the OR statement makes the query true. Th
 This is worrisome with UPDATE or DELETE because that would affect every item in that database.
 
 ## Lab 2: SQL Injection Allowing Login Bypass
+
+The goal of this lab is to log in to the application without knowing a specific set of credentials using SQL injection and assumed usernames. We can assume administrator is a valid username, but we would not know the password.
+
+```sql
+SELECT * FROM users WHERE username = 'username1' AND password = 'password2'
+```
+
+We can add the user name` administrator'-- `, which leads to:
+
+```sql
+SELECT * FROM users WHERE username = 'administrator'--' AND password = 'any_password'
+```
+
+Administrator works as a valid reason, making that part valid. However, we would not need the password check because we closed the string and commented everything else out. The query will hold true purely due to that username. 
+
+
