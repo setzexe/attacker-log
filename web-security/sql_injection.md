@@ -100,3 +100,37 @@ Now with UNION SELECT, we can append table query results to the main query:
 ```
 
 Scrolling down in the results show various usernames throughout the document including the password for `administrator`, which is `81vlplb22fio1f5o2b75`.
+
+## Lab 7: SQL injection attack, listing the database contents on non-Oracle databases
+
+Once again utilizing the SQL injection in the category filter, we want to find how many columns and the credential information a table has using a feature found in non-Oracle databases called `information_schema`:
+
+- `information_schema`: A built-in metadata database that exists in most non-Oracle databases (PostgreSQL, MySQL, Microsoft SQL Server) that stores the names of all tables and columns in the database.
+- `information_schema.tables` (column: `table_name`)
+- `information_schema.columns` (columns: `column_name`, `table_name`)
+
+We confirm that the table holds two column entries that take text:
+
+```text
+'+UNION+SELECT+'abc','def'--
+```
+
+Confirming the table takes two text values, we can use `information_schema.tables` to find the name of the table:
+
+```text
+'+UNION+SELECT+table_name,+NULL+FROM+information_schema.tables--
+```
+
+Scrolling down, you can find `users_arrjnc` which happens to be the table name. Knowing this, we can now select the columns of those tables:
+
+```text
+'+UNION+SELECT+column_name,+NULL+FROM+information_schema.columns+WHERE+table_name='users_arrjnc'--
+```
+
+Having the randomized column names available to us, we can now select all the information related to those columns from the table:
+
+```text
+'+UNION+SELECT+username_knzdkv,+password_racacx+FROM+users_arrjnc--
+```
+
+One of the results from this query is the username `administrator` with the password `40qlfrdf2w5pl92fkerk`, which we can use to log in.
