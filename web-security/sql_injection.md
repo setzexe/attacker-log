@@ -8,7 +8,7 @@ Since SQL runs off syntax, we can learn some terms.
 
 - Single quotes (`'`) can break out a string.
 - Comments (`--`) tell the database to ignore requirements after that syntax.
-- A tauntology is a statement that is always true.
+- A tautology is a statement that is always true.
 
 Take the original query: 
 
@@ -160,7 +160,7 @@ As we learned, we can also utilize headers in some cases to do SQL injection. Ho
 Suppose that if a application sees a request with a cookie ID that existed before, it sends the user a "Welcome Back!" message. This would be our success / failure queue: if a response has the message, the query works. This could be proved by testing a simple tauntology:
 
 - `TrackingID=xyz' AND '1'='1` comes back as true, meaning the message pops up.
-- `TrackingID=xyz' AND '1'='1` is false, so the message does not show up.
+- `TrackingID=xyz' AND '1'='2` is false, so the message does not show up.
 
 As long as the result is boolean, we can use this to our advantage. It can be used to confirm if tables exist:
 
