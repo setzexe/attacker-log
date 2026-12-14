@@ -4,9 +4,9 @@ Authentication is the process of verifying that a user is who they say to be, us
 
 ## Lab 1: Username enumeration via different responses
 
-The goal is to find a valid username by finding subtle differences in login error messages, and then brute forcing that user's password.
+**Goal**: Find a valid username by finding subtle differences in login error messages, and then brute forcing that user's password.
 
-The attack vector we use is the login form (`POST /login`).
+**Attack vector**: login form (`POST /login`).
 
 Some things to know: 
 
@@ -26,9 +26,9 @@ We can change the username parameter to `accounting` so we can solely test the p
 
 ## Lab 2: 2FA simple bypass
 
-The goal is to bypass two-factor authentication (2FA) and access the victim's (`carlos`) account page without having their 2FA verification code.
+**Goal**: bypass two-factor authentication (2FA) and access the victim's (`carlos`) account page without having their 2FA verification code.
 
-The target vector is the post-authentication routing (`/my-account`).
+**Attack Vector**: Post-authentication routing (`/my-account`).
 
 Things to know:
 
@@ -45,9 +45,9 @@ This URL is then added to the URL of the victim user (`carlos:montoya`) after lo
 
 ## Lab 3: Password reset broken logic
 
-Goal: Exploit broken validation with resetting passwords to change Carlos's password without accessing his email.
+**Goal**: Exploit broken validation with resetting passwords to change Carlos's password without accessing his email.
 
-Attack Vector: Password reset form submission (`POST /forgot-password`)
+**Attack Vector**: Password reset form submission (`POST /forgot-password`)
 
 Things to know:
 
@@ -61,3 +61,16 @@ To verify this, we can reset our password again, but before sending the request,
 In our case, we change the `username` parameter to `carlos` and the password to `Memes`. We receive `HTTP/2 302 FOUND`. We then log in to Carlo's account with this changed password.
 
 **Fix**: Validation should be server-side and strict. It should actually utilize this randomized key and not on a `username` field. If this token were to be missing, the password change is not valid for that user.
+
+## Lab 4: Username enumeration via subtly different responses
+
+**Goal**: Identify a valid username from a typo, and then brute-force that password.
+**Attack vector**: Login form (`POST /login`)
+
+This is very similar to the 1st lab. In fact, we use the same `username` and `password` list attacking method with Burp Intruder. In many cases, some failed attempts might lead in the same or similar method. Attackers could instead look for any inconsistencies, whitespace, or HTML tags. 
+
+In this case, we use Burp's `Grep - Extract` tool. We can highlight a certain message in the text and have it shown in a seperate column as Burp goes through usernames. The other username's give the same error message, but username `ae` trails; there is no period. We assume this is a proper username.
+
+We can then simply brute force this password. Once we learn `123456789` is the accepted password (`HTTP/2 302 FOUND`), we can log in to `ae`.
+
+Again, generalized constent errors are important, perhaps from one centralized function. Additionally, brute forcing should not even be allowed in the first place (rate limiting).
