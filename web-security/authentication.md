@@ -74,3 +74,37 @@ In this case, we use Burp's `Grep - Extract` tool. We can highlight a certain me
 We can then simply brute force this password. Once we learn `123456789` is the accepted password (`HTTP/2 302 FOUND`), we can log in to `ae`.
 
 Again, generalized constent errors are important, perhaps from one centralized function. Additionally, brute forcing should not even be allowed in the first place (rate limiting).
+
+## Lab 5: 2FA Broken Logic
+
+**Goal:** Exploit the flawed 2FA verification logic; generate a temporary 2FA code for `carlos`, brute-force the 4-digit code, and access his account. We never know his password.
+**Attack Vector:** 2FA verification endpoints (`GET /login2` and `POST /login2` via the `verify` parameter/cookie)
+
+Concepts to know: 
+
+- Client-Controlled Identity Parameter (`verify`): When an application relies on a user-modifiable cookie or parameter (`verify=wiener`) to determine which account is undergoing 2FA verification instead of binding the 2FA state to a server-side session.
+- Missing Brute-Force Protection on 2FA: Allowing unlimited guesses against a small keyspace (a 4-digit PIN has only $10^4 = 10,000$ combinations: `0000`–`9999`).
+- Burp Intruder (`Numbers` Payload): A payload generator that automatically counts through a numeric range with fixed formatting (e.g., `0000` to `9999`, step `1`, min/max integer digits `4`).
+
+For the lab process, we observe the flow of data when we login. There are two login endpoints: `/login` and `/login2`. Login2 is for 2FA, and it only authenticates the user itself with a `verify` parameter. If we get access to the 2FA page with a normal login, we can simply change this parameter to `carlos` (our victim) and brute force the 2FA. There is no limiting, so we can push our payload with 10000 choices, from 0000 -> 9999.
+
+This lab is mainly a concept, the community version of Burp Suite would take too long to run 10000 times. But getting a `302` HTTP response from one of the payloads would mean that that is the correct 2FA code. Entering this 2FA code would allow `wiener` to log in as `carlos`.
+
+2FA state should be server-side and never trusted from client-side. There should also be attempt limiting and expiration.
+
+## Lab 6: Username Enumeration via Response Timing
+
+- **Goal:** Use `X-Forwarded-For` to bypass IP brute-force protection. Find a valid username by measuring password-hashing delays, brute-force their password, and access their account.
+- **Attack Vector:** Login form (`POST /login`) with the `X-Forwarded-For` HTTP header
+
+Concepts to know:
+
+- **Username Enumeration Based on Timing:** Servers skip password hashing math if they don't have a proper username to work with. If a username was valid, the response would take longer to deal with the hashed password.
+- **`X-Forwarded-For` Header Spoofing:** An HTTP header normally used by proxies to pass the client's original IP address. If trusted without validation, attackers can just put a unique value per request (`X-Forwarded-For: 1`, `2`, `3`...) to bypass IP rate limits.
+- **Burp Intruder (`Pitchfork` Attack):** An attack mode that iterates through multiple payload lists simultaneously in parallel (1st item from List A with 1st item from List B, 2nd with 2nd, etc.).
+
+To start, we capture a failed `POST /login` request and send that to the repeater. We can also observe that by having our legit username `wiener` with a 100-character string, the response back take almost a second as opposed to 1/5 a second. Once we send too many of these, we are IP rate-limited for 30 minutes.
+
+We bypass this rate-limiting by adding the `X-Forwarded-For` header. The server thinks we have a new IP address, so it allows us 3 attempts. Once these run out, you increment the header by one and continue. With this, we can now utilize three payloads: the `X-Forwarded-For` header being incremented every time, the `username` parameter being repeated through a username list and a long password, and the `password` parameter once we know the username. The password relies on HTTP responses. In our case, `access` was the username and `iloveyou` was the password. 
+
+In this case, the fact that the hash calculation only worked on valid usernames acts as a tripwire for attackers. All requests should get this calculation, even if invalid. The IP headers themselves are also user-controlled; this should not be allowed or accepted.
