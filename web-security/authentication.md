@@ -8,7 +8,7 @@ Authentication is the process of verifying that a user is who they say to be, us
 
 **Attack vector**: login form (`POST /login`).
 
-Some things to know: 
+Some things to know:
 
 - Username Enumeration: When a website leaks whether a username exists in its database through clues. In our case, an invalid username reports itself while a valid one reports does not, it only reports the invalid password (if invalid).
 - Burp Intruder (Sniper Attack): An attack mode that takes a list of payloads and tests each item one-by-one inside a single highlighted parameter (`§payload§`).
@@ -18,7 +18,7 @@ Some things to know:
 
 To make this lab work, we use our attack vector at the login page to create an invalid HTTP request. Once this login fails, we use this HTTP request and tinker with the username and password.
 
-Sending the request / parameter to the Burp Suite Intruder allows us to attack with it. Parameterizing the username lets us do a sniper attack: it takes a list (common credentials that you can find online) we give it and changes that username one by one for the login, seeing if it works. The goal is not to log in, but to see which username says "Incorrect password" as opposed to "Incorrect username". In this case, it was `accounting`. 
+Sending the request / parameter to the Burp Suite Intruder allows us to attack with it. Parameterizing the username lets us do a sniper attack: it takes a list (common credentials that you can find online) we give it and changes that username one by one for the login, seeing if it works. The goal is not to log in, but to see which username says "Incorrect password" as opposed to "Incorrect username". In this case, it was `accounting`.
 
 We can change the username parameter to `accounting` so we can solely test the password. We use a similar common passwords list and feed it to the intruder. The intruder tests these. Most give `200 OK`, but `superman` gives `302 Found`. This password allowed the user to log in. Entering these into the main website gives us access to the account of `accounting`.
 
@@ -37,7 +37,7 @@ Things to know:
 
 A system sends a code to a user whenever they enter their credentials. This code is used for two factor authentication. However, the method of authentication (making sure the code is right) is not fully secure.
 
-We could take a valid logged in URL form a valid user (`wiener:peter`). This URL has `/my-account`, which appends our ID to it. This is how one sees their main page. 
+We could take a valid logged in URL form a valid user (`wiener:peter`). This URL has `/my-account`, which appends our ID to it. This is how one sees their main page.
 
 This URL is then added to the URL of the victim user (`carlos:montoya`) after logging in and getting to the MFA step. At this point, the attacker can append `/my-account` to the URL. The website gives `Carlos` account information and bypasses the 2FA.
 
@@ -67,7 +67,7 @@ In our case, we change the `username` parameter to `carlos` and the password to 
 **Goal**: Identify a valid username from a typo, and then brute-force that password.
 **Attack vector**: Login form (`POST /login`)
 
-This is very similar to the 1st lab. In fact, we use the same `username` and `password` list attacking method with Burp Intruder. In many cases, some failed attempts might lead in the same or similar method. Attackers could instead look for any inconsistencies, whitespace, or HTML tags. 
+This is very similar to the 1st lab. In fact, we use the same `username` and `password` list attacking method with Burp Intruder. In many cases, some failed attempts might lead in the same or similar method. Attackers could instead look for any inconsistencies, whitespace, or HTML tags.
 
 In this case, we use Burp's `Grep - Extract` tool. We can highlight a certain message in the text and have it shown in a seperate column as Burp goes through usernames. The other username's give the same error message, but username `ae` trails; there is no period. We assume this is a proper username.
 
@@ -80,7 +80,7 @@ Again, generalized constent errors are important, perhaps from one centralized f
 **Goal:** Exploit the flawed 2FA verification logic; generate a temporary 2FA code for `carlos`, brute-force the 4-digit code, and access his account. We never know his password.
 **Attack Vector:** 2FA verification endpoints (`GET /login2` and `POST /login2` via the `verify` parameter/cookie)
 
-Concepts to know: 
+Concepts to know:
 
 - Client-Controlled Identity Parameter (`verify`): When an application relies on a user-modifiable cookie or parameter (`verify=wiener`) to determine which account is undergoing 2FA verification instead of binding the 2FA state to a server-side session.
 - Missing Brute-Force Protection on 2FA: Allowing unlimited guesses against a small keyspace (a 4-digit PIN has only $10^4 = 10,000$ combinations: `0000`–`9999`).
@@ -105,6 +105,6 @@ Concepts to know:
 
 To start, we capture a failed `POST /login` request and send that to the repeater. We can also observe that by having our legit username `wiener` with a 100-character string, the response back take almost a second as opposed to 1/5 a second. Once we send too many of these, we are IP rate-limited for 30 minutes.
 
-We bypass this rate-limiting by adding the `X-Forwarded-For` header. The server thinks we have a new IP address, so it allows us 3 attempts. Once these run out, you increment the header by one and continue. With this, we can now utilize three payloads: the `X-Forwarded-For` header being incremented every time, the `username` parameter being repeated through a username list and a long password, and the `password` parameter once we know the username. The password relies on HTTP responses. In our case, `access` was the username and `iloveyou` was the password. 
+We bypass this rate-limiting by adding the `X-Forwarded-For` header. The server thinks we have a new IP address, so it allows us 3 attempts. Once these run out, you increment the header by one and continue. With this, we can now utilize three payloads: the `X-Forwarded-For` header being incremented every time, the `username` parameter being repeated through a username list and a long password, and the `password` parameter once we know the username. The password relies on HTTP responses. In our case, `access` was the username and `iloveyou` was the password.
 
 In this case, the fact that the hash calculation only worked on valid usernames acts as a tripwire for attackers. All requests should get this calculation, even if invalid. The IP headers themselves are also user-controlled; this should not be allowed or accepted.
